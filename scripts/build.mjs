@@ -14,6 +14,7 @@ await build({ ...common, entryPoints: ['src/tiktok.js'], outfile: 'dist/tiktok/g
 
 // web
 cpSync('web/index.html', 'dist/web/index.html');
+for (const f of ['privacy.html', 'terms.html']) cpSync('web/' + f, 'dist/web/' + f);
 cpSync('assets/sfx', 'dist/web/sfx', { recursive: true });
 cpSync('assets/fonts', 'dist/web/fonts', { recursive: true });
 for (const f of ['icon-192.png', 'icon-512.png']) if (existsSync('assets/' + f)) cpSync('assets/' + f, 'dist/web/' + f);
