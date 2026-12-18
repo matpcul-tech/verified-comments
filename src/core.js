@@ -1,5 +1,5 @@
 import { BORE, HYPE, CHAOS, TWIST, LEG, A1, A2 } from './data.js';
-import { rr, wrap, ease, clamp, lerp, drawStick } from './gfx.js';
+import { rr, wrap, ease, clamp, lerp } from './gfx.js';
 import { SUPABASE_URL, SUPABASE_KEY } from './config.js';
 
 const C = {
@@ -55,7 +55,7 @@ export function createGame(P) {
   const persist = () => P.store.set('vc2', save);
 
   let scene = 'home', sceneT = 0, T = 0, S = null, paused = false, started = false;
-  let parts = [], shake = 0, flash = null, toastMsg = null, stamp = null, bossMood = 'happy', bossT = 0;
+  let parts = [], shake = 0, flash = null, toastMsg = null, stamp = null;
   let buttons = [], pressed = null, drag = null, briefLvl = 0, lastFrame = 0;
   const board = { state: 'idle', rows: [], iso: '', msg: '' };
   let submitState = '';
@@ -65,7 +65,6 @@ export function createGame(P) {
   const buzz = k => { if (P.vibrate) P.vibrate(k); };
   function setMusic() { P.music(save.sound && started); }
   function toast(t) { toastMsg = { t, a: 0 }; }
-  function boss(m) { bossMood = m; bossT = m === 'happy' ? 0 : .8; }
 
   // ---------- particles ----------
   function burst(x, y, n, colors, o = {}) {
@@ -102,7 +101,6 @@ export function createGame(P) {
     };
     paused = false; parts = []; stamp = null; submitState = '';
     go('play');
-    boss('happy');
     nextCard();
   }
 
@@ -205,7 +203,6 @@ export function createGame(P) {
       const was = S.snap; S.snap = Math.min(100, S.snap + 7);
       if (was < 100 && S.snap >= 100) { toast('SNAP READY'); sfx('promo'); }
       else if (mult > 1 && S.combo % 5 === 0) toast('COMBO x' + mult);
-      boss(pts >= 5 || c.type === 'fakeleg' ? 'wow' : 'happy');
       sfx(k === 'verify' ? 'snap' : k === 'pin' ? 'pin' : 'good');
       buzz('light');
       if (k === 'pin') burst(cx, cy, 26, [C.yel, '#fff3a8', '#fff'], { shape: 'star', size: 14, speed: 340 });
@@ -215,7 +212,7 @@ export function createGame(P) {
     } else {
       S.combo = 0; S.bored += pen; S.why = why;
       if (S.raid) S.raid.clean = false;
-      boss('mad'); sfx('bad'); buzz('heavy');
+      sfx('bad'); buzz('heavy');
       shake = 14; flash = { c: C.red, a: .38 };
     }
     stamp = { text: msg, c: good ? (k === 'pin' || pts >= 5 ? C.yel : k === 'reject' ? '#ff6b74' : '#55e597') : '#ff6b74', t: 0 };
@@ -319,7 +316,7 @@ export function createGame(P) {
   function snapNow() {
     if (!S || S.over || paused || S.snap < 100) return;
     S.snap = 0; S.slow = 5;
-    sfx('slow'); sfx('snap'); buzz('heavy'); boss('wow'); toast('SNAP. TIME SLOWED.');
+    sfx('slow'); sfx('snap'); buzz('heavy'); toast('SNAP. TIME SLOWED.');
     burst(W / 2, cardCenterY(), 30, [C.yel, '#fff'], { size: 10, speed: 420, shape: 'star' });
   }
 
@@ -333,7 +330,6 @@ export function createGame(P) {
   // ---------- update ----------
   function update(dt) {
     T += dt; sceneT += dt;
-    if (bossT > 0) { bossT -= dt; if (bossT <= 0) bossMood = 'happy'; }
     if (toastMsg) { toastMsg.a += dt; if (toastMsg.a > 1.6) toastMsg = null; }
     if (stamp) { stamp.t += dt; if (stamp.t > .7) stamp = null; }
     shake = Math.max(0, shake - dt * 50);
@@ -618,10 +614,7 @@ export function createGame(P) {
     ctx.font = fD(Math.min(36, cw * .085));
     const lines = wrap(ctx, L.name.toUpperCase(), cw - 40);
     lines.forEach((l, i) => title(l, cx, y + 34 + i * 40, Math.min(36, cw * .085)));
-    y += lines.length * 40 + 20;
-    const bh = clamp(H * .2, 90, 160);
-    drawStick(ctx, cx, y + bh / 2, bh, 'happy', T);
-    y += bh + 18;
+    y += lines.length * 40 + 28;
     ctx.font = fB(16, 500);
     const pl = wrap(ctx, L.intro, cw - 76);
     const ph = pl.length * 23 + 64;
@@ -755,13 +748,12 @@ export function createGame(P) {
     let y = ST + 10;
     const x0 = ox + 16, w0 = cw - 32;
     // HUD
-    drawStick(ctx, x0 + 26, y + 40, 76, bossMood, T);
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     const lvlName = S.mode === 'career' ? LEVELS[S.lvl].name : S.mode === 'daily' ? 'Daily Shift' : LEVELS[S.rank].name;
-    ctx.fillStyle = C.yel; ctx.font = fB(12, 800); ctx.fillText(lvlName.toUpperCase(), x0 + 62, y + 6);
-    ctx.fillStyle = C.ink; ctx.font = fD(34); ctx.fillText(String(S.score), x0 + 62, y + 22);
+    ctx.fillStyle = C.yel; ctx.font = fB(12, 800); ctx.fillText(lvlName.toUpperCase(), x0, y + 6);
+    ctx.fillStyle = C.ink; ctx.font = fD(34); ctx.fillText(String(S.score), x0, y + 22);
     ctx.fillStyle = C.mut; ctx.font = fB(12, 600);
-    ctx.fillText(S.mode === 'endless' ? 'Endless' : 'Comment ' + Math.min(S.judged + 1, S.n) + ' of ' + S.n, x0 + 62, y + 62);
+    ctx.fillText(S.mode === 'endless' ? 'Endless' : 'Comment ' + Math.min(S.judged + 1, S.n) + ' of ' + S.n, x0, y + 62);
     ctx.textAlign = 'right';
     ctx.fillStyle = C.mut; ctx.font = fB(12, 600); ctx.fillText('combo', x0 + w0 - 54, y + 8);
     const mult = Math.min(4, 1 + Math.floor(S.combo / 5));
@@ -866,10 +858,7 @@ export function createGame(P) {
     if (S.mode === 'career') why = R.passed ? (S.lvl < 4 ? 'Next up: ' + LEVELS[S.lvl + 1].name + '.' : 'You run the comment section now.') : S.why + ' Clean out your desk.';
     else if (S.mode === 'daily') why = R.passed ? 'All 30 comments judged. New shift tomorrow.' : S.why + ' Clean out your desk.';
     else why = 'Made it to ' + LEVELS[S.rank].name + '. ' + (S.why || '');
-    y += para(why, cx, y, cw - 60, 15, C.mut) + 6;
-    const bh = clamp(H * .14, 70, 120);
-    drawStick(ctx, cx, y + bh / 2, bh, R.passed || S.rank === 4 ? 'wow' : 'mad', T);
-    y += bh + 12;
+    y += para(why, cx, y, cw - 60, 15, C.mut) + 18;
     // badge
     const bw = cw - 36, bx = ox + 18, bH = 168;
     ctx.fillStyle = '#fff'; rr(ctx, bx, y, bw, bH, 22); ctx.fill();

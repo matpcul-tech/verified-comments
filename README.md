@@ -60,4 +60,4 @@ Supabase project `verified-comments`. The `daily_scores` table is public read-on
 
 Checkmark Titan (`assets/titan-splash.jpg`) is the full-screen background on the home screen and on every other screen, using the same edge-to-edge crop. Other screens add a light dark scrim so text stays readable. The splash already says VERIFIED COMMENTS, so the home scene does not draw a second title. Privacy and terms use the same splash. App icons are the square portrait: `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, and `icon-1024.png`. The build copies those images into `dist/web` and `dist/tiktok/assets`.
 
-During a shift, the small boss marker in the corner is still drawn in `src/gfx.js` (`drawStick`).
+Checkmark Titan is the only character. The old meat stick is not drawn on the level intro, the results screen, or during play.
