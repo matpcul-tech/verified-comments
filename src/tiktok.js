@@ -99,4 +99,23 @@ const P = {
   extras,
   ready: () => { try { if (typeof tt.reportScene === 'function') tt.reportScene({ sceneId: 9999 }); } catch (e) {} }
 };
-createGame(P);
+
+function loadImage(src) {
+  return new Promise(resolve => {
+    const timer = setTimeout(() => resolve(null), 2000);
+    try {
+      const img = tt.createImage();
+      img.onload = () => { clearTimeout(timer); resolve(img); };
+      img.onerror = () => { clearTimeout(timer); resolve(null); };
+      img.src = src;
+    } catch (e) {
+      clearTimeout(timer);
+      resolve(null);
+    }
+  });
+}
+
+Promise.all([loadImage('assets/titan-splash.jpg'), loadImage('assets/titan-home-bg.jpg')]).then(([splash, bg]) => {
+  P.art = { splash, bg };
+  createGame(P);
+});

@@ -430,18 +430,81 @@ export function createGame(P) {
     for (let i = 0; i < 3; i++) { ctx.fillStyle = i < n ? C.yel : '#3a3640'; ctx.fillText('★', x + (i - 1) * size * 1.1, y); }
   }
 
+  function imageSize(img) {
+    if (!img) return null;
+    const w = img.naturalWidth || img.width || 0;
+    const h = img.naturalHeight || img.height || 0;
+    if (w < 2 || h < 2) return null;
+    return { w, h };
+  }
+
+  function drawCover(img, box, x, y, w, h) {
+    const ir = box.w / box.h, r = w / Math.max(1, h);
+    let sx, sy, sw, sh;
+    if (ir > r) { sh = box.h; sw = sh * r; sx = (box.w - sw) / 2; sy = 0; }
+    else { sw = box.w; sh = sw / r; sx = 0; sy = (box.h - sh) / 2; }
+    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  function containBox(box, x, y, w, h) {
+    const ir = box.w / box.h;
+    let dw = w, dh = w / ir;
+    if (dh > h) { dh = h; dw = h * ir; }
+    return { x: x + (w - dw) / 2, y: y + (h - dh) / 2, w: dw, h: dh };
+  }
+
   // ---------- scene: home ----------
+  // Checkmark Titan splash already includes the VERIFIED COMMENTS lockup, so this scene does not draw a second title.
   function drawHome() {
     const cw = CW(), ox = OX(), cx = W / 2;
-    const ts = Math.min(52, cw * .13);
-    const bh = clamp(H * .24, 90, 210);
-    const total = ts * 2 + 14 + 44 + bh + 22 + 76 + 72 + 62 + 42;
-    let y = ST + Math.max(20, (H - ST - SB - total) / 2);
-    title('VERIFIED', cx, y + ts, ts); title('COMMENTS', cx, y + ts * 2, ts);
-    y += ts * 2 + 14;
-    y += para('Judge the comment section. Climb from Intern to CEO.', cx, y, cw - 60, 15, C.mut);
-    drawStick(ctx, cx, y + 10 + bh / 2, bh, bossMood, T);
-    y += bh + 22;
+    const stack = 252;
+    const btnTop = H - SB - 12 - stack;
+    const splash = P.art && P.art.splash;
+    const splashBox = imageSize(splash);
+    const tag = 'Judge the comment section. Climb from Intern to CEO.';
+    ctx.font = fB(15, 500);
+    const tagLines = wrap(ctx, tag, cw - 48);
+    const tagH = Math.max(21, tagLines.length * 21);
+    const tagY = btnTop - tagH - 8;
+    const heroBottom = tagY - 10;
+    const heroTop = ST + 6;
+    const heroH = heroBottom - heroTop;
+    if (splashBox && heroH >= 140) {
+      const bgArt = P.art && P.art.bg;
+      const bgBox = imageSize(bgArt);
+      if (bgBox) drawCover(bgArt, bgBox, 0, 0, W, heroBottom);
+      const fadeH = Math.min(80, heroH * .28);
+      const g = ctx.createLinearGradient(0, heroBottom - fadeH, 0, heroBottom);
+      g.addColorStop(0, 'rgba(12,11,13,0)');
+      g.addColorStop(1, 'rgba(12,11,13,1)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, heroBottom - fadeH, W, fadeH);
+      ctx.fillStyle = C.bg;
+      ctx.fillRect(0, heroBottom, W, Math.max(0, H - heroBottom));
+      const frame = containBox(splashBox, ox + 12, heroTop, cw - 24, heroH);
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,.4)';
+      rr(ctx, frame.x, frame.y + 8, frame.w, frame.h, 18);
+      ctx.fill();
+      ctx.restore();
+      ctx.save();
+      rr(ctx, frame.x, frame.y, frame.w, frame.h, 18);
+      ctx.clip();
+      ctx.drawImage(splash, frame.x, frame.y, frame.w, frame.h);
+      ctx.restore();
+      ctx.font = fB(15, 500);
+      ctx.fillStyle = C.mut;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      tagLines.forEach((l, i) => ctx.fillText(l, cx, tagY + i * 21));
+    } else {
+      const ts = Math.min(52, cw * .13);
+      let y = ST + 16;
+      title('VERIFIED', cx, y + ts, ts);
+      title('COMMENTS', cx, y + ts * 2, ts);
+      para(tag, cx, y + ts * 2 + 14, cw - 60, 15, C.mut);
+    }
+    let y = btnTop;
     const bw = cw - 36, bx = ox + 18;
     const lvl = Math.min(save.unlocked, 5);
     btn('career', bx, y, bw, 62, 'CAREER MODE', 'red', () => go('levels'), save.ceo ? 'CEO status unlocked' : 'Level ' + lvl + ' of 5: ' + LEVELS[lvl - 1].name);

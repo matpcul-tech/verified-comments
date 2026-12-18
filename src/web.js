@@ -113,8 +113,24 @@ const P = {
   ready: () => { const l = document.getElementById('loading'); if (l) l.remove(); }
 };
 
+function loadImage(src) {
+  return new Promise(resolve => {
+    const img = new Image();
+    const timer = setTimeout(() => resolve(null), 2000);
+    img.onload = () => { clearTimeout(timer); resolve(img); };
+    img.onerror = () => { clearTimeout(timer); resolve(null); };
+    img.src = src;
+  });
+}
+
 const go = () => createGame(P);
-if (document.fonts && window.FontFace) {
-  const f = new FontFace('Bowlby One', 'url(fonts/BowlbyOne-Regular.ttf)');
-  Promise.race([f.load().then(ff => document.fonts.add(ff)), new Promise(r => setTimeout(r, 1500))]).catch(() => {}).then(go);
-} else go();
+const fontP = (document.fonts && window.FontFace)
+  ? Promise.race([
+      new FontFace('Bowlby One', 'url(fonts/BowlbyOne-Regular.ttf)').load().then(ff => { document.fonts.add(ff); }),
+      new Promise(r => setTimeout(r, 1500))
+    ]).catch(() => {})
+  : Promise.resolve();
+Promise.all([fontP, loadImage('titan-splash.jpg'), loadImage('titan-home-bg.jpg')]).then(([, splash, bg]) => {
+  P.art = { splash, bg };
+  go();
+});
