@@ -392,13 +392,40 @@ export function createGame(P) {
     if (!(style === 'red' || style === 'yel')) { ctx.strokeStyle = st[1]; ctx.lineWidth = 2; ctx.stroke(); }
     ctx.fillStyle = st[2]; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const yy = y + h / 2 + (style === 'red' || style === 'yel' ? dy : 0);
+    const inner = Math.max(20, w - 22);
+    const fit = (set, size, text, min) => {
+      set(size);
+      const tw = ctx.measureText(text).width;
+      if (tw > inner && tw > 0) size = Math.max(min, size * inner / tw);
+      set(size);
+    };
     if (sub) {
-      ctx.font = fD(Math.min(20, h * .36)); ctx.fillText(label, x + w / 2, yy - 9);
-      ctx.font = fB(12); ctx.globalAlpha = .8; ctx.fillText(sub, x + w / 2, yy + 13); ctx.globalAlpha = 1;
+      fit(s => { ctx.font = fD(s); }, Math.min(20, h * .36), label, 12);
+      ctx.fillText(label, x + w / 2, yy - 9);
+      ctx.globalAlpha = .8;
+      fit(s => { ctx.font = fB(s, 600); }, 12, sub, 10);
+      ctx.fillText(sub, x + w / 2, yy + 13);
+      ctx.globalAlpha = 1;
     } else {
-      ctx.font = style === 'ghost' || style === 'dark' ? fB(15, 800) : fD(Math.min(20, h * .38));
+      const display = !(style === 'ghost' || style === 'dark');
+      fit(s => { ctx.font = display ? fD(s) : fB(s, 800); }, display ? Math.min(20, h * .38) : 15, label, 11);
       ctx.fillText(label, x + w / 2, yy + 1);
     }
+  }
+
+  // One line when it fits at a readable size. Otherwise break on the sentence, not mid phrase.
+  function homeTag(maxW) {
+    const full = 'Judge the comment section. Climb from Intern to CEO.';
+    const sentences = ['Judge the comment section.', 'Climb from Intern to CEO.'];
+    for (const size of [15, 14]) {
+      ctx.font = fB(size, 600);
+      if (ctx.measureText(full).width <= maxW) return { lines: [full], size, lh: size + 6 };
+    }
+    let size = 15;
+    ctx.font = fB(size, 600);
+    const widest = Math.max(ctx.measureText(sentences[0]).width, ctx.measureText(sentences[1]).width);
+    if (widest > maxW && widest > 0) size = Math.max(13, size * maxW / widest);
+    return { lines: sentences, size, lh: size + 5 };
   }
 
   function title(text, x, y, size, color) {
@@ -438,71 +465,78 @@ export function createGame(P) {
     return { w, h };
   }
 
-  function drawCover(img, box, x, y, w, h) {
-    const ir = box.w / box.h, r = w / Math.max(1, h);
-    let sx, sy, sw, sh;
-    if (ir > r) { sh = box.h; sw = sh * r; sx = (box.w - sw) / 2; sy = 0; }
-    else { sw = box.w; sh = sw / r; sx = 0; sy = (box.h - sh) / 2; }
-    ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
-  }
+  // Title letters begin just under the feet.
+  const SPLASH_TITLE = 986 / 1280;
 
-  function containBox(box, x, y, w, h) {
-    const ir = box.w / box.h;
-    let dw = w, dh = w / ir;
-    if (dh > h) { dh = h; dw = h * ir; }
-    return { x: x + (w - dw) / 2, y: y + (h - dh) / 2, w: dw, h: dh };
+  function drawHomeSplash(img, box) {
+    const s = Math.max(W / box.w, H / box.h);
+    const dw = box.w * s, dh = box.h * s;
+    let dy = (H - dh) / 2;
+    if (dh > H + 1) {
+      const titleBottom = (1208 / 1280) * dh;
+      dy = Math.min(0, Math.max(H - dh, H - 6 - titleBottom));
+    }
+    ctx.drawImage(img, (W - dw) / 2, dy, dw, dh);
+    return { titleTop: dy + SPLASH_TITLE * dh };
   }
 
   // ---------- scene: home ----------
-  // Checkmark Titan splash already includes the VERIFIED COMMENTS lockup, so this scene does not draw a second title.
+  // The splash is the full-screen background and already includes VERIFIED COMMENTS, so this scene does not draw a second title.
   function drawHome() {
     const cw = CW(), ox = OX(), cx = W / 2;
     const stack = 252;
-    const btnTop = H - SB - 12 - stack;
     const splash = P.art && P.art.splash;
     const splashBox = imageSize(splash);
-    const tag = 'Judge the comment section. Climb from Intern to CEO.';
-    ctx.font = fB(15, 500);
-    const tagLines = wrap(ctx, tag, cw - 48);
-    const tagH = Math.max(21, tagLines.length * 21);
-    const tagY = btnTop - tagH - 8;
-    const heroBottom = tagY - 10;
-    const heroTop = ST + 6;
-    const heroH = heroBottom - heroTop;
-    if (splashBox && heroH >= 140) {
-      const bgArt = P.art && P.art.bg;
-      const bgBox = imageSize(bgArt);
-      if (bgBox) drawCover(bgArt, bgBox, 0, 0, W, heroBottom);
-      const fadeH = Math.min(80, heroH * .28);
-      const g = ctx.createLinearGradient(0, heroBottom - fadeH, 0, heroBottom);
-      g.addColorStop(0, 'rgba(12,11,13,0)');
-      g.addColorStop(1, 'rgba(12,11,13,1)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, heroBottom - fadeH, W, fadeH);
-      ctx.fillStyle = C.bg;
-      ctx.fillRect(0, heroBottom, W, Math.max(0, H - heroBottom));
-      const frame = containBox(splashBox, ox + 12, heroTop, cw - 24, heroH);
-      ctx.save();
-      ctx.fillStyle = 'rgba(0,0,0,.4)';
-      rr(ctx, frame.x, frame.y + 8, frame.w, frame.h, 18);
-      ctx.fill();
-      ctx.restore();
-      ctx.save();
-      rr(ctx, frame.x, frame.y, frame.w, frame.h, 18);
-      ctx.clip();
-      ctx.drawImage(splash, frame.x, frame.y, frame.w, frame.h);
-      ctx.restore();
+    const tag = homeTag(cw - 40);
+    const tagLines = tag.lines;
+    const tagLH = tag.lh;
+    const tagH = tagLines.length * tagLH;
+    const placed = splashBox ? drawHomeSplash(splash, splashBox) : null;
+    let btnTop = H - SB - 12 - stack;
+    if (placed) {
+      btnTop = placed.titleTop - 18 - stack;
+      const floor = H - SB - 10 - stack;
+      if (btnTop > floor) btnTop = floor;
+      if (btnTop + stack > placed.titleTop - 10) btnTop = placed.titleTop - 10 - stack;
+      if (btnTop < ST + 4) btnTop = Math.max(ST + 4, Math.min(btnTop, floor));
+      const tagY = btnTop - tagH - 10;
+      // Keep the tagline unless it would sit on the splash title or the notch.
+      const showTag = tagY > ST + 2 && tagY + tagH < placed.titleTop - 12;
+      const scrimTop = showTag ? tagY - 16 : btnTop - 28;
+      const scrimBot = Math.min(placed.titleTop - 4, btnTop + stack + 8);
+      if (scrimBot > scrimTop) {
+        const g = ctx.createLinearGradient(0, scrimTop, 0, scrimBot);
+        g.addColorStop(0, 'rgba(8,6,8,0)');
+        g.addColorStop(.5, 'rgba(8,6,8,.38)');
+        g.addColorStop(1, 'rgba(8,6,8,.22)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, scrimTop, W, scrimBot - scrimTop);
+      }
+      if (showTag) {
+        ctx.font = fB(tag.size, 600);
+        let maxW = 0;
+        tagLines.forEach(l => { maxW = Math.max(maxW, ctx.measureText(l).width); });
+        const pw = Math.min(cw - 24, maxW + 28);
+        const ph = tagH + 12;
+        ctx.fillStyle = 'rgba(8,6,8,.62)';
+        rr(ctx, cx - pw / 2, tagY - 6, pw, ph, 12);
+        ctx.fill();
+        ctx.fillStyle = '#f6f2ea';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        tagLines.forEach((l, i) => ctx.fillText(l, cx, tagY + i * tagLH));
+      }
+    } else {
+      const ts = Math.min(52, cw * .13);
+      const y0 = ST + 16;
+      const lines = homeTag(cw - 40).lines;
+      title('VERIFIED', cx, y0 + ts, ts);
+      title('COMMENTS', cx, y0 + ts * 2, ts);
       ctx.font = fB(15, 500);
       ctx.fillStyle = C.mut;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
-      tagLines.forEach((l, i) => ctx.fillText(l, cx, tagY + i * 21));
-    } else {
-      const ts = Math.min(52, cw * .13);
-      let y = ST + 16;
-      title('VERIFIED', cx, y + ts, ts);
-      title('COMMENTS', cx, y + ts * 2, ts);
-      para(tag, cx, y + ts * 2 + 14, cw - 60, 15, C.mut);
+      lines.forEach((l, i) => ctx.fillText(l, cx, y0 + ts * 2 + 14 + i * 21));
     }
     let y = btnTop;
     const bw = cw - 36, bx = ox + 18;
