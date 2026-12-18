@@ -36,8 +36,7 @@ export const ease = {
 export const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export const lerp = (a, b, t) => a + (b - a) * t;
 
-// The boss: an original meat stick character in sunglasses and a tie.
-// BRAND ART SLOT: if the brand supplies official art, replace drawStick with an image draw.
+// Small in-shift boss marker. The home screen draws Checkmark Titan from an image instead.
 export function drawStick(ctx, cx, cy, h, mood, t, flip) {
   const s = h / 200;
   ctx.save();

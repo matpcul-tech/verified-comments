@@ -58,4 +58,6 @@ Supabase project `verified-comments`. The `daily_scores` table is public read-on
 
 ## Brand art
 
-The boss is an original placeholder character drawn in `src/gfx.js` (`drawStick`). If a brand partner supplies official art, swap that function for an image draw.
+The home screen shows Checkmark Titan (`assets/titan-splash.jpg`) on the softened backdrop `assets/titan-home-bg.jpg`. The splash already says VERIFIED COMMENTS, so the home scene does not draw a second title. App icons are the square portrait: `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, and `icon-1024.png`. The build copies those images into `dist/web` and `dist/tiktok/assets`.
+
+During a shift, the small boss marker in the corner is still drawn in `src/gfx.js` (`drawStick`).
