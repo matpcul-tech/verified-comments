@@ -58,6 +58,6 @@ Supabase project `verified-comments`. The `daily_scores` table is public read-on
 
 ## Brand art
 
-The home screen shows Checkmark Titan (`assets/titan-splash.jpg`) on the softened backdrop `assets/titan-home-bg.jpg`. The splash already says VERIFIED COMMENTS, so the home scene does not draw a second title. App icons are the square portrait: `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, and `icon-1024.png`. The build copies those images into `dist/web` and `dist/tiktok/assets`.
+The home screen uses Checkmark Titan (`assets/titan-splash.jpg`) as the full-screen background. The splash already says VERIFIED COMMENTS, so the home scene does not draw a second title. App icons are the square portrait: `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, and `icon-1024.png`. The build copies those images into `dist/web` and `dist/tiktok/assets`.
 
 During a shift, the small boss marker in the corner is still drawn in `src/gfx.js` (`drawStick`).
