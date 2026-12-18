@@ -392,13 +392,40 @@ export function createGame(P) {
     if (!(style === 'red' || style === 'yel')) { ctx.strokeStyle = st[1]; ctx.lineWidth = 2; ctx.stroke(); }
     ctx.fillStyle = st[2]; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const yy = y + h / 2 + (style === 'red' || style === 'yel' ? dy : 0);
+    const inner = Math.max(20, w - 22);
+    const fit = (set, size, text, min) => {
+      set(size);
+      const tw = ctx.measureText(text).width;
+      if (tw > inner && tw > 0) size = Math.max(min, size * inner / tw);
+      set(size);
+    };
     if (sub) {
-      ctx.font = fD(Math.min(20, h * .36)); ctx.fillText(label, x + w / 2, yy - 9);
-      ctx.font = fB(12); ctx.globalAlpha = .8; ctx.fillText(sub, x + w / 2, yy + 13); ctx.globalAlpha = 1;
+      fit(s => { ctx.font = fD(s); }, Math.min(20, h * .36), label, 12);
+      ctx.fillText(label, x + w / 2, yy - 9);
+      ctx.globalAlpha = .8;
+      fit(s => { ctx.font = fB(s, 600); }, 12, sub, 10);
+      ctx.fillText(sub, x + w / 2, yy + 13);
+      ctx.globalAlpha = 1;
     } else {
-      ctx.font = style === 'ghost' || style === 'dark' ? fB(15, 800) : fD(Math.min(20, h * .38));
+      const display = !(style === 'ghost' || style === 'dark');
+      fit(s => { ctx.font = display ? fD(s) : fB(s, 800); }, display ? Math.min(20, h * .38) : 15, label, 11);
       ctx.fillText(label, x + w / 2, yy + 1);
     }
+  }
+
+  // One line when it fits at a readable size. Otherwise break on the sentence, not mid phrase.
+  function homeTag(maxW) {
+    const full = 'Judge the comment section. Climb from Intern to CEO.';
+    const sentences = ['Judge the comment section.', 'Climb from Intern to CEO.'];
+    for (const size of [15, 14]) {
+      ctx.font = fB(size, 600);
+      if (ctx.measureText(full).width <= maxW) return { lines: [full], size, lh: size + 6 };
+    }
+    let size = 15;
+    ctx.font = fB(size, 600);
+    const widest = Math.max(ctx.measureText(sentences[0]).width, ctx.measureText(sentences[1]).width);
+    if (widest > maxW && widest > 0) size = Math.max(13, size * maxW / widest);
+    return { lines: sentences, size, lh: size + 5 };
   }
 
   function title(text, x, y, size, color) {
@@ -460,10 +487,9 @@ export function createGame(P) {
     const stack = 252;
     const splash = P.art && P.art.splash;
     const splashBox = imageSize(splash);
-    const tag = 'Judge the comment section. Climb from Intern to CEO.';
-    ctx.font = fB(15, 500);
-    const tagLines = wrap(ctx, tag, cw - 64);
-    const tagLH = 20;
+    const tag = homeTag(cw - 40);
+    const tagLines = tag.lines;
+    const tagLH = tag.lh;
     const tagH = tagLines.length * tagLH;
     const placed = splashBox ? drawHomeSplash(splash, splashBox) : null;
     let btnTop = H - SB - 12 - stack;
@@ -487,13 +513,13 @@ export function createGame(P) {
         ctx.fillRect(0, scrimTop, W, scrimBot - scrimTop);
       }
       if (showTag) {
-        ctx.font = fB(15, 500);
+        ctx.font = fB(tag.size, 600);
         let maxW = 0;
         tagLines.forEach(l => { maxW = Math.max(maxW, ctx.measureText(l).width); });
-        const pw = Math.min(cw - 28, maxW + 28);
-        const ph = tagH + 14;
+        const pw = Math.min(cw - 24, maxW + 28);
+        const ph = tagH + 12;
         ctx.fillStyle = 'rgba(8,6,8,.62)';
-        rr(ctx, cx - pw / 2, tagY - 7, pw, ph, 12);
+        rr(ctx, cx - pw / 2, tagY - 6, pw, ph, 12);
         ctx.fill();
         ctx.fillStyle = '#f6f2ea';
         ctx.textAlign = 'center';
@@ -503,9 +529,14 @@ export function createGame(P) {
     } else {
       const ts = Math.min(52, cw * .13);
       const y0 = ST + 16;
+      const lines = homeTag(cw - 40).lines;
       title('VERIFIED', cx, y0 + ts, ts);
       title('COMMENTS', cx, y0 + ts * 2, ts);
-      para(tag, cx, y0 + ts * 2 + 14, cw - 60, 15, C.mut);
+      ctx.font = fB(15, 500);
+      ctx.fillStyle = C.mut;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'top';
+      lines.forEach((l, i) => ctx.fillText(l, cx, y0 + ts * 2 + 14 + i * 21));
     }
     let y = btnTop;
     const bw = cw - 36, bx = ox + 18;
