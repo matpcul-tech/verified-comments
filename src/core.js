@@ -435,13 +435,29 @@ export function createGame(P) {
   }
 
   function para(text, x, y, maxW, size, color, lh, align) {
-    ctx.font = fB(size, 500); ctx.fillStyle = color; ctx.textAlign = align || 'center'; ctx.textBaseline = 'top';
+    ctx.font = fB(size, 600); ctx.textAlign = align || 'center'; ctx.textBaseline = 'top';
     const lines = wrap(ctx, text, maxW);
-    lines.forEach((l, i) => ctx.fillText(l, x, y + i * (lh || size * 1.4)));
-    return lines.length * (lh || size * 1.4);
+    const lineH = lh || size * 1.35;
+    ctx.lineJoin = 'round';
+    ctx.miterLimit = 2;
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(8,6,8,.9)';
+    lines.forEach((l, i) => {
+      const yy = y + i * lineH;
+      ctx.strokeText(l, x, yy);
+      ctx.fillStyle = color === C.mut ? '#f4efe6' : color;
+      ctx.fillText(l, x, yy);
+    });
+    return lines.length * lineH;
   }
 
   function bg() {
+    // Home paints the splash itself. Every other scene uses that same full-screen crop.
+    if (scene !== 'home' && paintSplash()) {
+      ctx.fillStyle = 'rgba(8,6,8,.52)';
+      ctx.fillRect(0, 0, W, H);
+      return;
+    }
     ctx.fillStyle = C.bg; ctx.fillRect(0, 0, W, H);
     const g = ctx.createRadialGradient(W / 2, H * .3, 10, W / 2, H * .3, Math.max(W, H) * .75);
     g.addColorStop(0, scene === 'play' ? '#22090d' : '#4a0f16'); g.addColorStop(1, C.bg);
@@ -478,6 +494,14 @@ export function createGame(P) {
     }
     ctx.drawImage(img, (W - dw) / 2, dy, dw, dh);
     return { titleTop: dy + SPLASH_TITLE * dh };
+  }
+
+  function paintSplash() {
+    const splash = P.art && P.art.splash;
+    const box = imageSize(splash);
+    if (!box) return false;
+    drawHomeSplash(splash, box);
+    return true;
   }
 
   // ---------- scene: home ----------
@@ -809,7 +833,13 @@ export function createGame(P) {
   }
 
   function drawPause() {
-    ctx.fillStyle = 'rgba(8,7,9,.95)'; ctx.fillRect(0, 0, W, H);
+    if (paintSplash()) {
+      ctx.fillStyle = 'rgba(8,6,8,.52)';
+      ctx.fillRect(0, 0, W, H);
+    } else {
+      ctx.fillStyle = 'rgba(8,7,9,.95)';
+      ctx.fillRect(0, 0, W, H);
+    }
     buttons = [];
     const cw = CW(), ox = OX(), cx = W / 2;
     title('ON BREAK', cx, H * .32, 40);

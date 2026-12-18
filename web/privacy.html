@@ -10,7 +10,10 @@
 :root{color-scheme:dark}
 *{box-sizing:border-box}
 body{margin:0;background:#0c0b0d;color:#f6f2ea;font:400 16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-main{max-width:720px;margin:0 auto;padding:24px 18px 48px}
+#titan{position:fixed;inset:0;z-index:0;background:#0c0b0d url("/titan-splash.jpg") center center / cover no-repeat}
+.scrim{position:fixed;inset:0;z-index:1;pointer-events:none;background:linear-gradient(180deg, rgba(8,6,8,.52) 0%, rgba(8,6,8,.68) 34%, rgba(8,6,8,.9) 58%, rgba(8,6,8,.94) 100%)}
+main{position:relative;z-index:2;max-width:720px;margin:0 auto;padding:24px 18px 48px}
+p,li,.date,footer{text-shadow:0 1px 2px rgba(0,0,0,.85)}
 a{color:#ffd21f}
 .back{display:inline-block;margin-bottom:18px;font-weight:700;text-decoration:none;border:2px solid #2c2930;border-radius:12px;padding:8px 14px;background:#18161b}
 h1{font-size:28px;line-height:1.2;margin:0 0 6px;color:#ffd21f}
@@ -21,6 +24,8 @@ footer{margin-top:36px;padding-top:16px;border-top:1px solid #2c2930;color:#a9a3
 </style>
 </head>
 <body>
+<div id="titan" aria-hidden="true"></div>
+<div class="scrim" aria-hidden="true"></div>
 <main>
 <a class="back" href="/">&larr; Back to Verified Comments</a>
 <h1>Privacy Policy</h1>
@@ -64,5 +69,28 @@ footer{margin-top:36px;padding-top:16px;border-top:1px solid #2c2930;color:#a9a3
 
 <footer>See also our <a href="/terms">Terms of Service</a>. <a href="/">Play Verified Comments</a>.</footer>
 </main>
+<script>
+(function () {
+  var img = new Image();
+  function place() {
+    if (!img.naturalWidth) return;
+    var W = window.innerWidth, H = window.innerHeight;
+    var s = Math.max(W / img.naturalWidth, H / img.naturalHeight);
+    var dw = img.naturalWidth * s, dh = img.naturalHeight * s;
+    var dy = (H - dh) / 2;
+    if (dh > H + 1) {
+      var titleBottom = (1208 / 1280) * dh;
+      dy = Math.min(0, Math.max(H - dh, H - 6 - titleBottom));
+    }
+    var el = document.getElementById('titan');
+    el.style.backgroundSize = dw + 'px ' + dh + 'px';
+    el.style.backgroundPosition = ((W - dw) / 2) + 'px ' + dy + 'px';
+    el.style.backgroundRepeat = 'no-repeat';
+  }
+  img.onload = place;
+  img.src = '/titan-splash.jpg';
+  window.addEventListener('resize', place);
+})();
+</script>
 </body>
 </html>

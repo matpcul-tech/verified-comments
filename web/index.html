@@ -14,11 +14,11 @@
 <link rel="icon" href="icon-192.png" sizes="192x192" type="image/png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <style>
-html,body{margin:0;height:100%;background:#0c0b0d;overflow:hidden;overscroll-behavior:none}
+html,body{margin:0;height:100%;background:#0c0b0d url("titan-splash.jpg") center center / cover no-repeat;overflow:hidden;overscroll-behavior:none}
 canvas{display:block;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 #safe{position:fixed;visibility:hidden;pointer-events:none;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
-#loading{position:fixed;inset:0;display:grid;place-items:center;color:#ffd21f;font:800 20px system-ui,sans-serif;letter-spacing:.5px}
-.ask{position:fixed;inset:0;background:rgba(8,7,9,.8);display:grid;place-items:center;z-index:9;padding:20px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;color:#ffd21f;font:800 20px system-ui,sans-serif;letter-spacing:.5px;background:rgba(8,6,8,.52)}
+.ask{position:fixed;inset:0;background:rgba(8,6,8,.55);display:grid;place-items:center;z-index:9;padding:20px}
 .ask form{width:min(420px,100%);background:#18161b;border:2px solid #2c2930;border-radius:18px;padding:18px;display:grid;gap:12px;font:600 15px system-ui,sans-serif;color:#f6f2ea}
 .ask input{font:600 16px system-ui,sans-serif;padding:12px;border-radius:12px;border:2px solid #2c2930;background:#0c0b0d;color:#f6f2ea}
 .ask input:focus{outline:none;border-color:#ffd21f}
