@@ -1,6 +1,6 @@
 # Verified Comments
 
-Judge the comment section. Swipe right on chaos, left on boring, hold to pin the legends. Climb from Intern to CEO.
+Judge the comment section. Swipe right on chaos, left on boring, hold to pin the legends. Climb from Intern to Legend.
 
 One Canvas 2D game core builds two targets:
 
@@ -9,14 +9,19 @@ One Canvas 2D game core builds two targets:
 
 ## Modes
 
-- **Career:** 5 levels. Each one adds a rule.
+- **Career:** 10 levels. Each one adds a rule.
   1. Intern: boring vs chaotic, legends to pin
   2. Comment Moderator: twist comments and hype comments
   3. Senior Verifier: Comment Raids
   4. VP of Vibes: fake legends
   5. CEO of Verified Comments: CEO Review audits your old calls
+  6. Chairman of Chaos: Mega Raids that last longer and hit sooner
+  7. Director of the FYP: late twists that hide longer before they turn
+  8. Board of Verified Comments: fake legend flood
+  9. Emperor of Comments: rapid CEO Reviews
+  10. Legend of the Comment Section: late twists, mega raids, fake legends, and rapid reviews
 - **Daily Shift:** same 30 comments for everyone each day, with a shared leaderboard.
-- **Endless:** promotions by score, fan-submitted comments mixed in.
+- **Endless:** promotions by score through every career rank, fan-submitted comments mixed in.
 
 Snap power-up fills with good calls and slows time for 5 seconds.
 
