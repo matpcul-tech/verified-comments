@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Verified Comments: judge the comment section and climb from Intern to CEO. Web and TikTok Mini Games builds from one Canvas 2D core.",
+  "description": "Verified Comments: judge the comment section and climb from Intern to Legend. Web and TikTok Mini Games builds from one Canvas 2D core.",
   "scripts": {
     "build": "node scripts/build.mjs",
     "tiktok:dev": "cd dist/tiktok && ttmg dev --client-key $TTMG_CLIENT_KEY"

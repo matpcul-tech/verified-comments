@@ -19,10 +19,21 @@ export const LEVELS = [
   { name: 'VP of Vibes', n: 30, dur: [2.4, 1.4], drift: 1.9, twist: .24, hype: .5, raid: true, fakeLeg: .08, leg: .06, review: false,
     intro: 'New: fake legends. Gold badge, boring comment. Reject them. Real legends still get pinned.' },
   { name: 'CEO of Verified Comments', n: 35, dur: [2.1, 1.1], drift: 2.4, twist: .28, hype: .55, raid: true, fakeLeg: .08, leg: .06, review: true,
-    intro: 'New: CEO Review. The boss pulls one of your old calls. Say if it was right. Everything at max speed.' }
+    intro: 'New: CEO Review. The boss pulls one of your old calls. Say if it was right. Everything at max speed.' },
+  { name: 'Chairman of Chaos', n: 36, dur: [2.0, 1.05], drift: 2.55, twist: .3, hype: .55, raid: true, raidLen: 12, raidGap: 10, raidMul: .48, fakeLeg: .09, leg: .06, review: true,
+    intro: 'New: Mega Raids. Raids last 12 comments, hit sooner, and run even faster. Keep the combo alive.' },
+  { name: 'Director of the FYP', n: 38, dur: [1.95, 1.0], drift: 2.7, twist: .34, hype: .58, raid: true, raidLen: 10, raidGap: 11, twistAt: .62, fakeLeg: .1, leg: .06, review: true,
+    intro: 'New: late twists. Twists hide longer before they turn chaotic. Do not swipe early.' },
+  { name: 'Board of Verified Comments', n: 40, dur: [1.9, .95], drift: 2.85, twist: .32, hype: .58, raid: true, fakeLeg: .16, leg: .08, review: true, reviewEvery: 5,
+    intro: 'New: fake legend flood. Gold badges show up more often, and more of them are fake. Read before you pin.' },
+  { name: 'Emperor of Comments', n: 42, dur: [1.8, .9], drift: 3, twist: .34, hype: .6, raid: true, raidLen: 12, raidGap: 9, raidMul: .45, fakeLeg: .14, leg: .07, review: true, reviewEvery: 4,
+    intro: 'New: rapid reviews. The CEO checks your old calls more often. Stay honest and stay fast.' },
+  { name: 'Legend of the Comment Section', n: 45, dur: [1.7, .85], drift: 3.2, twist: .36, hype: .62, raid: true, raidLen: 14, raidGap: 8, raidMul: .42, twistAt: .65, fakeLeg: .16, leg: .07, review: true, reviewEvery: 4,
+    intro: 'Final shift. Late twists, mega raids, fake legends, and rapid reviews. Become a legend.' }
 ];
 const DAILY = { name: 'Daily Shift', n: 30, dur: [2.8, 1.6], drift: 1.5, twist: .22, hype: .45, raid: true, fakeLeg: .05, leg: .07, review: false };
-const RANK_AT = [0, 20, 50, 90, 150];
+const RANK_AT = [0, 20, 50, 90, 150, 220, 300, 390, 490, 600];
+const LAST = LEVELS.length - 1;
 
 const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 const pick = (a, R) => a[Math.floor(R() * a.length)];
@@ -50,13 +61,22 @@ export function createGame(P) {
   const fD = sz => sz + 'px ' + DF;
   const fB = (sz, wt) => (wt || 600) + ' ' + sz + 'px ' + BF;
 
-  const def = { unlocked: 1, stars: [0, 0, 0, 0, 0], best: [0, 0, 0, 0, 0], endless: 0, name: '', sound: true, tut: false, daily: {}, ceo: false, fan: [] };
+  const zeros = () => LEVELS.map(() => 0);
+  const def = { unlocked: 1, stars: zeros(), best: zeros(), endless: 0, name: '', sound: true, tut: false, daily: {}, ceo: false, legend: false, fan: [] };
   const save = Object.assign({}, def, P.store.get('vc2', {}) || {});
+  save.stars = Array.isArray(save.stars) ? save.stars.slice() : zeros();
+  save.best = Array.isArray(save.best) ? save.best.slice() : zeros();
+  while (save.stars.length < LEVELS.length) save.stars.push(0);
+  while (save.best.length < LEVELS.length) save.best.push(0);
+  if (save.ceo && save.unlocked < 6) save.unlocked = 6;
+  save.unlocked = Math.max(1, Math.min(LEVELS.length, save.unlocked | 0));
+  if (save.legend) save.unlocked = LEVELS.length;
   const persist = () => P.store.set('vc2', save);
 
   let scene = 'home', sceneT = 0, T = 0, S = null, paused = false, started = false;
   let parts = [], shake = 0, flash = null, toastMsg = null, stamp = null;
   let buttons = [], pressed = null, drag = null, briefLvl = 0, lastFrame = 0;
+  let levelScroll = 0, levelMaxScroll = 0, levelDrag = null, levelScrollToCurrent = false;
   const board = { state: 'idle', rows: [], iso: '', msg: '' };
   let submitState = '';
 
@@ -106,19 +126,21 @@ export function createGame(P) {
 
   function cardDur(c) {
     const r = S.rules;
-    const p = S.mode === 'endless' ? clamp((S.score - RANK_AT[S.rank]) / 60, 0, 1) : S.judged / S.n;
+    const nextAt = RANK_AT[S.rank + 1];
+    const span = nextAt != null ? Math.max(40, nextAt - RANK_AT[S.rank]) : 80;
+    const p = S.mode === 'endless' ? clamp((S.score - RANK_AT[S.rank]) / span, 0, 1) : S.judged / S.n;
     let d = lerp(r.dur[0], r.dur[1], p);
     if (c.type === 'twist') d += .8;
     if (c.type === 'leg' || c.type === 'fakeleg') d += .5;
     if (c.type === 'review') d = Math.max(2.4, d + 1.2);
-    if (S.raid) d *= .55;
+    if (S.raid) d *= r.raidMul || .55;
     return d;
   }
 
   function nextCard() {
     const r = S.rules, R = S.R;
     let c;
-    if (r.review && S.sinceReview >= 6 && S.log.length >= 5) {
+    if (r.review && S.sinceReview >= (r.reviewEvery || 6) && S.log.length >= 5) {
       S.sinceReview = 0;
       c = { type: 'review', past: S.log[Math.floor(R() * S.log.length)] };
     } else {
@@ -223,11 +245,12 @@ export function createGame(P) {
       if (S.raid) {
         if (--S.raid.left <= 0) {
           if (S.raid.clean) { S.score += 10; toast('RAID CLEARED +10'); confetti(30); sfx('promo'); } else toast('RAID OVER');
-          S.raid = null; S.nextRaid = S.judged + 14;
+          S.raid = null; S.nextRaid = S.judged + (S.rules.raidGap || 14);
         }
       } else if (S.judged >= S.nextRaid && S.judged < S.n - 4) {
-        S.raid = { left: 8, clean: true };
-        toast('COMMENT RAID! DOUBLE POINTS'); sfx('raid'); flash = { c: C.yel, a: .25 };
+        const raidLen = S.rules.raidLen || 8;
+        S.raid = { left: raidLen, clean: true };
+        toast(raidLen > 8 ? 'MEGA RAID! DOUBLE POINTS' : 'COMMENT RAID! DOUBLE POINTS'); sfx('raid'); flash = { c: C.yel, a: .25 };
       }
     }
     if (S.mode === 'endless') {
@@ -248,7 +271,9 @@ export function createGame(P) {
       if (passed) {
         res.stars = 1 + (acc >= .85 ? 1 : 0) + (acc >= .95 ? 1 : 0);
         save.stars[i] = Math.max(save.stars[i], res.stars);
-        if (i + 1 < LEVELS.length) save.unlocked = Math.max(save.unlocked, i + 2); else save.ceo = true;
+        if (i + 1 < LEVELS.length) save.unlocked = Math.max(save.unlocked, i + 2);
+        if (i === 4) save.ceo = true;
+        if (i === LAST) save.legend = true;
       }
       if (S.score > save.best[i]) { save.best[i] = S.score; res.newBest = true; }
       if (i === 0) save.tut = true;
@@ -311,7 +336,11 @@ export function createGame(P) {
   }
 
   // ---------- scenes ----------
-  function go(s) { scene = s; sceneT = 0; buttons = []; pressed = null; drag = null; }
+  function go(s) {
+    scene = s; sceneT = 0; buttons = []; pressed = null; drag = null; levelDrag = null;
+    if (s === 'home') levelScroll = 0;
+    if (s === 'levels') levelScrollToCurrent = true;
+  }
 
   function snapNow() {
     if (!S || S.over || paused || S.snap < 100) return;
@@ -356,7 +385,7 @@ export function createGame(P) {
       if (c.state === 'live' && !drag) { c.x *= .7; c.rot *= .7; }
       if (c.state === 'live' && !S.over) {
         c.el += dt * (slow ? .35 : 1);
-        if (!c.revealed && c.el / c.dur > .45) { c.revealed = true; sfx('tick'); }
+        if (!c.revealed && c.el / c.dur > (S.rules.twistAt || .45)) { c.revealed = true; sfx('tick'); }
         if (!slow) S.bored += dt * S.rules.drift;
         if (S.bored >= 100) { S.why = S.why || 'The comment section got bored waiting on you.'; S.bored = 100; endRun(false); return; }
         if (drag && !drag.done && T - drag.t0 > .5 && Math.abs(drag.dx) < 14 && c.type !== 'review') { drag.done = true; act('pin'); return; }
@@ -411,8 +440,8 @@ export function createGame(P) {
 
   // One line when it fits at a readable size. Otherwise break on the sentence, not mid phrase.
   function homeTag(maxW) {
-    const full = 'Judge the comment section. Climb from Intern to CEO.';
-    const sentences = ['Judge the comment section.', 'Climb from Intern to CEO.'];
+    const full = 'Judge the comment section. Climb from Intern to Legend.';
+    const sentences = ['Judge the comment section.', 'Climb from Intern to Legend.'];
     for (const size of [15, 14]) {
       ctx.font = fB(size, 600);
       if (ctx.measureText(full).width <= maxW) return { lines: [full], size, lh: size + 6 };
@@ -560,8 +589,8 @@ export function createGame(P) {
     }
     let y = btnTop;
     const bw = cw - 36, bx = ox + 18;
-    const lvl = Math.min(save.unlocked, 5);
-    btn('career', bx, y, bw, 62, 'CAREER MODE', 'red', () => go('levels'), save.ceo ? 'CEO status unlocked' : 'Level ' + lvl + ' of 5: ' + LEVELS[lvl - 1].name);
+    const lvl = Math.min(save.unlocked, LEVELS.length);
+    btn('career', bx, y, bw, 62, 'CAREER MODE', 'red', () => go('levels'), save.legend ? 'Legend status unlocked' : 'Level ' + lvl + ' of ' + LEVELS.length + ': ' + LEVELS[lvl - 1].name);
     y += 76;
     const td = today(); const db = (save.daily && save.daily['d' + td.key]) || 0;
     btn('daily', bx, y, bw, 58, 'DAILY SHIFT', 'yel', () => startRun('daily'), db ? 'Today\'s best: ' + db : 'Same 30 comments for everyone today');
@@ -582,25 +611,55 @@ export function createGame(P) {
     btn('back', ox + 18, y, 84, 40, 'Back', 'dark', () => go('home'));
     title('CAREER', cx, y + 86, 40);
     y += 110;
-    const rowH = clamp((H - y - SB - 30) / 5 - 10, 64, 92);
+    const listTop = y;
+    const hintH = 18;
+    const listBot = H - SB - 10 - hintH;
+    const viewH = Math.max(80, listBot - listTop);
+    const gap = 8;
+    const fitRows = Math.min(LEVELS.length, H >= 1100 ? LEVELS.length : 7);
+    const rowH = clamp(viewH / fitRows - gap, 56, 78);
+    const contentH = LEVELS.length * (rowH + gap) - gap;
+    levelMaxScroll = Math.max(0, contentH - viewH);
+    if (levelScrollToCurrent) {
+      const target = Math.max(0, (Math.max(1, save.unlocked) - 1) * (rowH + gap) - viewH * .2);
+      levelScroll = clamp(target, 0, levelMaxScroll);
+      levelScrollToCurrent = false;
+    }
+    levelScroll = clamp(levelScroll, 0, levelMaxScroll);
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, listTop, W, viewH);
+    ctx.clip();
     LEVELS.forEach((L, i) => {
+      const ry = listTop + i * (rowH + gap) - levelScroll;
+      if (ry + rowH < listTop - 4 || ry > listBot + 4) return;
       const open = i < save.unlocked;
       const x = ox + 18, w = cw - 36;
-      if (open) buttons.push({ id: 'lv' + i, x, y, w, h: rowH, fn: () => { briefLvl = i; go('brief'); } });
+      if (open && ry + rowH / 2 >= listTop && ry + rowH / 2 <= listBot) {
+        buttons.push({ id: 'lv' + i, x, y: ry, w, h: rowH, fn: () => { briefLvl = i; go('brief'); } });
+      }
       const down = pressed && pressed.id === 'lv' + i;
       ctx.fillStyle = open ? (down ? '#221f26' : C.panel) : '#100f12';
-      rr(ctx, x, y, w, rowH, 16); ctx.fill();
-      ctx.strokeStyle = open && i === save.unlocked - 1 && !save.ceo ? C.yel : C.line; ctx.lineWidth = 2; ctx.stroke();
-      ctx.fillStyle = open ? C.red : '#2a2730'; rr(ctx, x + 12, y + rowH / 2 - 22, 44, 44, 12); ctx.fill();
+      rr(ctx, x, ry, w, rowH, 16); ctx.fill();
+      ctx.strokeStyle = open && i === save.unlocked - 1 && !save.legend ? C.yel : C.line; ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = open ? C.red : '#2a2730'; rr(ctx, x + 12, ry + rowH / 2 - 22, 44, 44, 12); ctx.fill();
       ctx.fillStyle = open ? '#fff' : C.mut; ctx.font = fD(22); ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(open ? String(i + 1) : '🔒', x + 34, y + rowH / 2 + 1);
-      ctx.textAlign = 'left'; ctx.fillStyle = open ? C.ink : C.mut; ctx.font = fD(Math.min(18, w * .045));
-      ctx.fillText(L.name.toUpperCase(), x + 68, y + rowH / 2 - 10);
+      ctx.fillText(open ? String(i + 1) : '🔒', x + 34, ry + rowH / 2 + 1);
+      const name = L.name.toUpperCase();
+      let ns = Math.min(16, w * .042);
+      ctx.font = fD(ns);
+      while (ctx.measureText(name).width > w - 156 && ns > 10) { ns -= 1; ctx.font = fD(ns); }
+      ctx.textAlign = 'left'; ctx.fillStyle = open ? C.ink : C.mut;
+      ctx.fillText(name, x + 68, ry + rowH / 2 - 10);
       ctx.font = fB(13, 500); ctx.fillStyle = C.mut;
-      ctx.fillText(open ? (save.best[i] ? 'Best ' + save.best[i] : L.n + ' comments') : 'Clear level ' + i + ' to unlock', x + 68, y + rowH / 2 + 13);
-      if (open) stars(save.stars[i], x + w - 50, y + rowH / 2, 18);
-      y += rowH + 10;
+      ctx.fillText(open ? (save.best[i] ? 'Best ' + save.best[i] : L.n + ' comments') : 'Clear level ' + i + ' to unlock', x + 68, ry + rowH / 2 + 13);
+      if (open) stars(save.stars[i] || 0, x + w - 50, ry + rowH / 2, 18);
     });
+    ctx.restore();
+    if (levelMaxScroll > 0) {
+      ctx.font = fB(11, 600); ctx.fillStyle = C.mut; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText(levelScroll < levelMaxScroll - 4 ? 'Scroll for more ranks' : 'You reached the top of the ladder', cx, H - SB - 4);
+    }
   }
 
   // ---------- scene: level brief ----------
@@ -610,7 +669,7 @@ export function createGame(P) {
     btn('back', ox + 18, y, 84, 40, 'Back', 'dark', () => go('levels'));
     y += 70;
     ctx.font = fB(14, 800); ctx.fillStyle = C.yel; ctx.textAlign = 'center'; ctx.textBaseline = 'top';
-    ctx.fillText('LEVEL ' + (briefLvl + 1) + ' OF 5', cx, y); y += 26;
+    ctx.fillText('LEVEL ' + (briefLvl + 1) + ' OF ' + LEVELS.length, cx, y); y += 26;
     ctx.font = fD(Math.min(36, cw * .085));
     const lines = wrap(ctx, L.name.toUpperCase(), cw - 40);
     lines.forEach((l, i) => title(l, cx, y + 34 + i * 40, Math.min(36, cw * .085)));
@@ -750,7 +809,11 @@ export function createGame(P) {
     // HUD
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     const lvlName = S.mode === 'career' ? LEVELS[S.lvl].name : S.mode === 'daily' ? 'Daily Shift' : LEVELS[S.rank].name;
-    ctx.fillStyle = C.yel; ctx.font = fB(12, 800); ctx.fillText(lvlName.toUpperCase(), x0, y + 6);
+    const hudName = lvlName.toUpperCase();
+    let hudSz = 12;
+    ctx.font = fB(hudSz, 800);
+    while (ctx.measureText(hudName).width > w0 - 8 && hudSz > 9) { hudSz -= 1; ctx.font = fB(hudSz, 800); }
+    ctx.fillStyle = C.yel; ctx.fillText(hudName, x0, y + 6);
     ctx.fillStyle = C.ink; ctx.font = fD(34); ctx.fillText(String(S.score), x0, y + 22);
     ctx.fillStyle = C.mut; ctx.font = fB(12, 600);
     ctx.fillText(S.mode === 'endless' ? 'Endless' : 'Comment ' + Math.min(S.judged + 1, S.n) + ' of ' + S.n, x0, y + 62);
@@ -847,15 +910,15 @@ export function createGame(P) {
     ctx.font = fB(13, 800); ctx.fillStyle = C.yel; ctx.textAlign = 'center'; ctx.textBaseline = 'top'; ctx.fillText(modeLine, cx, y);
     y += 24;
     let head;
-    if (S.mode === 'career') head = R.passed ? (S.lvl === 4 ? 'YOU\'RE THE CEO' : 'PROMOTED!') : 'YOU\'RE FIRED';
+    if (S.mode === 'career') head = R.passed ? (S.lvl === LAST ? 'YOU\'RE A LEGEND' : S.lvl === 4 ? 'YOU\'RE THE CEO' : 'PROMOTED!') : 'YOU\'RE FIRED';
     else if (S.mode === 'daily') head = R.passed ? 'SHIFT COMPLETE' : 'YOU\'RE FIRED';
-    else head = S.rank === 4 ? 'VERIFIED BY THE CEO' : 'YOU\'RE FIRED';
+    else head = S.rank === LAST ? 'VERIFIED LEGEND' : 'YOU\'RE FIRED';
     const hs = Math.min(40, cw * .095);
     const k = ease.back(clamp(sceneT / .4, 0, 1));
     ctx.save(); ctx.translate(cx, y + hs); ctx.scale(k, k); title(head, 0, 0, hs); ctx.restore();
     y += hs + 18;
     let why;
-    if (S.mode === 'career') why = R.passed ? (S.lvl < 4 ? 'Next up: ' + LEVELS[S.lvl + 1].name + '.' : 'You run the comment section now.') : S.why + ' Clean out your desk.';
+    if (S.mode === 'career') why = R.passed ? (S.lvl < LAST ? 'Next up: ' + LEVELS[S.lvl + 1].name + '.' : 'You run the comment section now.') : S.why + ' Clean out your desk.';
     else if (S.mode === 'daily') why = R.passed ? 'All 30 comments judged. New shift tomorrow.' : S.why + ' Clean out your desk.';
     else why = 'Made it to ' + LEVELS[S.rank].name + '. ' + (S.why || '');
     y += para(why, cx, y, cw - 60, 15, C.mut) + 18;
@@ -869,8 +932,11 @@ export function createGame(P) {
     ctx.restore();
     ctx.textAlign = 'left'; ctx.textBaseline = 'top';
     ctx.fillStyle = C.red; ctx.font = fB(12, 800); ctx.fillText('FINAL TITLE', bx + 18, y + 16);
-    const titleTxt = S.mode === 'career' ? (R.passed ? (S.lvl < 4 ? LEVELS[S.lvl + 1].name : 'CEO of Verified Comments') : LEVELS[S.lvl].name) : S.mode === 'endless' ? LEVELS[S.rank].name : (R.passed ? 'Shift Lead' : 'Former Employee');
-    ctx.fillStyle = C.cardInk; ctx.font = fD(Math.min(24, bw * .065)); ctx.fillText(titleTxt, bx + 18, y + 34);
+    const titleTxt = S.mode === 'career' ? (R.passed ? (S.lvl < LAST ? LEVELS[S.lvl + 1].name : LEVELS[LAST].name) : LEVELS[S.lvl].name) : S.mode === 'endless' ? LEVELS[S.rank].name : (R.passed ? 'Shift Lead' : 'Former Employee');
+    let titleSz = Math.min(24, bw * .065);
+    ctx.font = fD(titleSz);
+    while (ctx.measureText(titleTxt).width > bw - 40 && titleSz > 12) { titleSz -= 1; ctx.font = fD(titleSz); }
+    ctx.fillStyle = C.cardInk; ctx.fillText(titleTxt, bx + 18, y + 34);
     if (S.mode === 'career' && R.passed) stars(R.stars, bx + bw - 64, y + 82, 20);
     const sw = (bw - 36 - 16) / 3;
     [[S.score, 'score'], [S.bestCombo, 'best combo'], [Math.round(R.acc * 100) + '%', 'accuracy']].forEach(([v, l], i) => {
@@ -888,7 +954,7 @@ export function createGame(P) {
     const bb = H - SB - 16;
     const half = (bw - 10) / 2;
     if (S.mode === 'career') {
-      if (R.passed && S.lvl < 4) btn('next', bx, bb - 126, bw, 60, 'NEXT LEVEL', 'red', () => { briefLvl = S.lvl + 1; go('brief'); });
+      if (R.passed && S.lvl < LAST) btn('next', bx, bb - 126, bw, 60, 'NEXT LEVEL', 'red', () => { briefLvl = S.lvl + 1; go('brief'); });
       else btn('again', bx, bb - 126, bw, 60, R.passed ? 'PLAY AGAIN' : 'TRY AGAIN', 'red', () => startRun('career', S.lvl));
     } else if (S.mode === 'daily' && submitState === 'needname') btn('post', bx, bb - 126, bw, 60, 'POST MY SCORE', 'yel', () => submitDaily(true));
     else if (S.mode === 'daily') btn('board', bx, bb - 126, bw, 60, 'LEADERBOARD', 'yel', () => { go('board'); loadBoard(); });
@@ -978,6 +1044,7 @@ export function createGame(P) {
   function hit(x, y) { for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h) return b; } return null; }
   function onStart(x, y) {
     if (!started) { started = true; if (P.unlock) P.unlock(); setMusic(); }
+    if (scene === 'levels') levelDrag = { y0: y, s0: levelScroll, moved: false };
     const b = hit(x, y);
     if (b) { pressed = { id: b.id, fn: b.fn, b }; return; }
     if (scene === 'play' && S && !paused && S.card && S.card.state === 'live') {
@@ -986,12 +1053,19 @@ export function createGame(P) {
     }
   }
   function onMove(x, y) {
+    if (levelDrag && scene === 'levels') {
+      const dy = y - levelDrag.y0;
+      if (Math.abs(dy) > 8) { levelDrag.moved = true; pressed = null; }
+      if (levelDrag.moved) levelScroll = clamp(levelDrag.s0 - dy, 0, levelMaxScroll);
+    }
     if (drag && S && S.card && S.card.state === 'live') {
       drag.dx = x - drag.x0;
       S.card.x = drag.dx; S.card.rot = drag.dx / 900;
     }
   }
   function onEnd(x, y) {
+    if (levelDrag && levelDrag.moved) { levelDrag = null; pressed = null; return; }
+    levelDrag = null;
     if (pressed) {
       const b = pressed.b, p = pressed; pressed = null;
       if (x >= b.x - 10 && x <= b.x + b.w + 10 && y >= b.y - 10 && y <= b.y + b.h + 10) { if (p.id !== 'rej' && p.id !== 'ver' && p.id !== 'pin') sfx('tap'); p.fn(); }
@@ -1005,7 +1079,16 @@ export function createGame(P) {
     }
   }
   P.onTouch({ start: onStart, move: onMove, end: onEnd });
+  if (P.onWheel) P.onWheel(dy => {
+    if (scene !== 'levels') return;
+    levelScroll = clamp(levelScroll + dy, 0, levelMaxScroll);
+  });
   if (P.onKey) P.onKey(k => {
+    if (scene === 'levels') {
+      if (k === 'ArrowDown') levelScroll = clamp(levelScroll + 48, 0, levelMaxScroll);
+      else if (k === 'ArrowUp') levelScroll = clamp(levelScroll - 48, 0, levelMaxScroll);
+      return;
+    }
     if (scene !== 'play') return;
     if (k === 'ArrowRight') act('verify'); else if (k === 'ArrowLeft') act('reject');
     else if (k === 'ArrowUp' || k === ' ') act('pin'); else if (k === 's' || k === 'S') snapNow();

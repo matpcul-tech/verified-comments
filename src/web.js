@@ -106,6 +106,7 @@ const P = {
     const up = e => { if (e.pointerId !== active) return; active = null; h.end(...pt(e)); };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   },
+  onWheel: f => cv.addEventListener('wheel', e => { e.preventDefault(); f(e.deltaY); }, { passive: false }),
   extras: [{ id: 'fan', label: 'Add a comment', run: async api => {
     const v = await askText({ title: 'Add a comment to the Endless pool', value: '', max: 120 });
     if (v && v.length >= 3) { api.save.fan = (api.save.fan || []).concat(v).slice(-50); api.persist(); api.toast('ADDED TO THE POOL'); }
