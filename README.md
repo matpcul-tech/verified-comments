@@ -1,5 +1,7 @@
 # Verified Comments
 
+**Play:** [verified-comments.vercel.app](https://verified-comments.vercel.app)
+
 Judge the comment section. Swipe right on chaos, left on boring, hold to pin the legends. Climb from Intern to Legend.
 
 One Canvas 2D game core builds two targets:
@@ -59,10 +61,28 @@ Before review, TikTok requires the home screen shortcut and sidebar revisit (bot
 
 ## Leaderboard
 
-Supabase project `verified-comments`. The `daily_scores` table is public read-only. Scores go through the `submit_score` function, which cleans names and rejects impossible scores.
+The Daily Shift leaderboard runs on a Supabase project. The `daily_scores` table is public read-only. Scores go through the `submit_score` function, which cleans names and rejects impossible scores.
 
 ## Brand art
 
 Checkmark Titan (`assets/titan-splash.jpg`) is the full-screen background on the home screen and on every other screen, using the same edge-to-edge crop. Other screens add a light dark scrim so text stays readable. The splash already says VERIFIED COMMENTS, so the home scene does not draw a second title. Privacy and terms use the same splash. App icons are the square portrait: `favicon.ico`, `apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, and `icon-1024.png`. The build copies those images into `dist/web` and `dist/tiktok/assets`.
 
 Checkmark Titan is the only character. The old meat stick is not drawn on the level intro, the results screen, or during play.
+
+## Tech stack
+
+- Vanilla JavaScript and Canvas 2D for the game core
+- esbuild bundles the game for the web and TikTok targets
+- Supabase for the Daily Shift leaderboard (web build)
+- Deployed on Vercel
+
+## Run locally
+
+```bash
+git clone https://github.com/matpcul-tech/verified-comments.git
+cd verified-comments
+npm install
+npm run build
+```
+
+Serve the `dist/web` folder with any static file server.
